@@ -11,6 +11,9 @@ namespace NordicWind.AdvancedAtlaser.Editor
     {
         public Rect Region;
         public Material Output;
+        // Blended by alpha: drawn after the solid sources it's merged with, so it blends over them
+        // and its depth doesn't hide them.
+        public bool Blended;
         // How the source's vertex colors are rewritten (Vertex colors, live); null: kept.
         public Func<Color, Color> VertexColor;
         // UV channels written from the source's own UVs (Hidden UV tiles, live).
@@ -319,25 +322,28 @@ namespace NordicWind.AdvancedAtlaser.Editor
             CopyBlendShapes(mesh, result, origin);
 
             // Submeshes: those that now share an output material become one, where the first of
-            // them was; the others keep their order.
+            // them was, the blended sources' triangles last; the others keep their order.
             var parts = new List<(Material Material, List<int> Indices, MeshTopology Topology)>();
             var merged = new Dictionary<Material, int>();
+            var blended = new List<(int Part, int[] Indices)>();
             for (int s = 0; s < indices.Length; s++)
             {
                 var material = s < materials.Length ? materials[s] : null;
                 var target = submeshTargets[s];
-                if (target != null)
+                if (target == null)
                 {
-                    if (merged.TryGetValue(target.Output, out int at))
-                    {
-                        parts[at].Indices.AddRange(indices[s]);
-                        continue;
-                    }
-                    merged[target.Output] = parts.Count;
-                    material = target.Output;
+                    parts.Add((material, new List<int>(indices[s]), mesh.GetTopology(s)));
+                    continue;
                 }
-                parts.Add((material, new List<int>(indices[s]), mesh.GetTopology(s)));
+                if (!merged.TryGetValue(target.Output, out int at))
+                {
+                    merged[target.Output] = at = parts.Count;
+                    parts.Add((target.Output, new List<int>(), mesh.GetTopology(s)));
+                }
+                if (target.Blended) blended.Add((at, indices[s]));
+                else parts[at].Indices.AddRange(indices[s]);
             }
+            foreach (var (part, triangles) in blended) parts[part].Indices.AddRange(triangles);
             result.subMeshCount = parts.Count;
             for (int i = 0; i < parts.Count; i++)
                 result.SetIndices(parts[i].Indices, parts[i].Topology, i, false);

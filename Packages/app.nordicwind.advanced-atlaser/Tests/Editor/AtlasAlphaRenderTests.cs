@@ -75,13 +75,21 @@ namespace NordicWind.AdvancedAtlaser.Tests
             Assert.AreEqual((AtlasSurfaceMode.Fade, false), (allBlended.Mode, allBlended.DepthWrite), "every source blended");
             // Transparent parts among solid ones: a fade that writes depth, so the solid parts sort
             // like opaque ones and the transparent ones keep their alpha.
+            var dull = Source(AtlasSurfaceMode.Transparent);
+            dull.Surface.Response.Highlights.Enabled = dull.Surface.Response.Reflections.Enabled = false;
             foreach (var job in new[] {
-                Job(Source(AtlasSurfaceMode.Opaque), Source(AtlasSurfaceMode.Opaque), Source(AtlasSurfaceMode.Transparent)),
+                Job(Source(AtlasSurfaceMode.Opaque), Source(AtlasSurfaceMode.Fade)),
+                Job(Source(AtlasSurfaceMode.Opaque), dull),
+                Job(Source(AtlasSurfaceMode.Cutout), Source(AtlasSurfaceMode.Transparent)),
                 Job(Source(AtlasSurfaceMode.Cutout), Source(AtlasSurfaceMode.Fade), Source(AtlasSurfaceMode.Transparent)) })
             {
                 var mixed = AtlasSurfaceModeFeature.Choose(job, poiyomi);
                 Assert.AreEqual((AtlasSurfaceMode.Fade, true), (mixed.Mode, mixed.DepthWrite));
             }
+            // Glass among opaque parts keeps its highlights and reflections where its alpha is low.
+            var lens = AtlasOutputPipeline.Resolve(Job(Source(AtlasSurfaceMode.Opaque), Source(AtlasSurfaceMode.Transparent)), poiyomi).Output.Render;
+            Assert.AreEqual((AtlasSurfaceMode.Transparent, true), (lens.SurfaceMode, lens.Pass.DepthWrite));
+            Assert.IsFalse(lens.CutoffInTransparent, "nothing of it is cut away");
             // Without that, the solid parts decide, and the transparent ones are drawn solid: no
             // emulation stands in.
             var cutoutOnly = Blended(AtlasSurfaceMode.Cutout);
@@ -250,6 +258,8 @@ namespace NordicWind.AdvancedAtlaser.Tests
             Assert.AreEqual("UnlitFadeDoubleSided", PoiyomiToon10OutputShader.Fallback(render));
             render.Pass.DepthWrite = true;
             Assert.AreEqual("UnlitCutoutDoubleSided", PoiyomiToon10OutputShader.Fallback(render), "a fade with depth falls back to cutout");
+            render.SurfaceMode = AtlasSurfaceMode.Transparent;
+            Assert.AreEqual("UnlitCutoutDoubleSided", PoiyomiToon10OutputShader.Fallback(render), "and so does glass with depth");
             render.Fallback = AtlasFallbackShader.Hidden;
             Assert.AreEqual("Hidden", PoiyomiToon10OutputShader.Fallback(render));
 
@@ -272,7 +282,7 @@ namespace NordicWind.AdvancedAtlaser.Tests
             foreach (var (mode, depth, queue, type) in new[] {
                 (AtlasSurfaceMode.Opaque, true, 2000, "Opaque"), (AtlasSurfaceMode.Cutout, true, 2450, "TransparentCutout"),
                 (AtlasSurfaceMode.Fade, false, 3000, "Transparent"), (AtlasSurfaceMode.Fade, true, 2460, "TransparentCutout"),
-                (AtlasSurfaceMode.Transparent, false, 3000, "Transparent") })
+                (AtlasSurfaceMode.Transparent, false, 3000, "Transparent"), (AtlasSurfaceMode.Transparent, true, 2460, "TransparentCutout") })
             {
                 var unified = new AtlasUnifiedMaterial();
                 unified.Render.SurfaceMode = mode;

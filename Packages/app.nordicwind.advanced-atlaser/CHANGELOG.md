@@ -3,6 +3,22 @@
 Newest first. Versions follow [SemVer](https://semver.org). Early versions were numbered as
 "Revision N", which corresponds to version `0.N.0`.
 
+## 0.40.0-beta.3
+
+EditMode tests pass in Unity 2022.3.22. Verified on builds of a test avatar with NDMF 1.14.8
+and AAO 1.9.19.
+
+**Fixed**
+- Reflections and highlights of materials with shading turned off, or with flat lighting, are
+  kept.
+- See-through materials that show only their reflections, such as a lens over an eye, stay
+  visible in one atlas with solid materials (*Transparent with Depth*).
+- See-through parts are drawn after the solid parts of the same atlas, so they no longer hide
+  them.
+
+No setting needs to be redone. An atlas that mixes opaque materials with shiny *Transparent*
+ones now uses *Transparent with Depth*; *Surface Mode: Fade with Depth* gives the previous look.
+
 ## 0.40.0-beta.2
 
 EditMode tests pass in Unity 2022.3.22. Verified on builds of a test avatar with NDMF 1.14.8

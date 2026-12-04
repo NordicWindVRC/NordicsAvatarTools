@@ -41,6 +41,7 @@ namespace NordicWind.AdvancedAtlaser.Editor
                                     Region = AtlasOutputLayout.ContentRegion(source.UVRegion, job.Configuration.mainTexture,
                                         AtlasOutputLayout.EffectivePadding(job.Configuration)),
                                     Output = output.Material,
+                                    Blended = AtlasSurfaceModeFeature.Blended(source.Input.Unified.Render.SurfaceMode),
                                     VertexColor = vertexColor
                                 };
                                 if (job.Plan.SourceRemaps.TryGetValue(index, out var remap))

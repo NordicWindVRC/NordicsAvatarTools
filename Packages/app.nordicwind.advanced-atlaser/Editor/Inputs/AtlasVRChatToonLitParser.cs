@@ -31,6 +31,8 @@ namespace NordicWind.AdvancedAtlaser.Editor
             d.Lighting.Contributions.AmbientAsMainLight = 0.2f;
             d.Lighting.Contributions.AdditionalLights = 0f;
             d.Lighting.Contributions.VertexLights = 0f;
+            d.Surface.Response.Highlights.Enabled = false;
+            d.Surface.Response.Reflections.Enabled = false;
         }
     }
 }

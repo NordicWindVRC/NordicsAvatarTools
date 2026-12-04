@@ -179,8 +179,8 @@ namespace NordicWind.AdvancedAtlaser.Editor
         public readonly HashSet<AtlasSurfaceMode> SurfaceModes = new HashSet<AtlasSurfaceMode> { AtlasSurfaceMode.Opaque };
         // The writer sets VRChat's fallback shader (what viewers with the shader blocked see).
         public bool VRChatFallback;
-        // The writer can fade by alpha while writing depth, so parts at alpha 1 sort like opaque
-        // ones (Poiyomi's TransClipping).
+        // The writer can blend by alpha while writing depth, so parts at alpha 1 sort like opaque
+        // ones (Poiyomi's TransClipping, and its Transparent preset with depth writes on).
         public bool BlendedDepthWrite;
         public AtlasReflectanceSupport Reflectance;
         public AtlasVertexColorSupport VertexColors;

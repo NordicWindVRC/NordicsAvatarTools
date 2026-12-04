@@ -80,6 +80,21 @@ namespace NordicWind.AdvancedAtlaser.Tests
             AssertUV(new Vector2(1f, 0f), mesh.uv[1], "The original mesh is unchanged:");
         }
 
+        // A lens in an earlier slot than the eye under it.
+        [Test]
+        public void BlendedSourcesAreDrawnAfterTheSolidOnesTheyMergeWith()
+        {
+            var mesh = Mesh(Quad.Concat(Quad).ToArray(), new[] { 0, 1, 2 }, new[] { 4, 5, 6 });
+            var targets = new Dictionary<Material, AtlasRemapTarget>
+            {
+                [a] = new AtlasRemapTarget { Region = new Rect(0f, 0f, 0.5f, 1f), Output = output, Blended = true },
+                [b] = new AtlasRemapTarget { Region = new Rect(0.5f, 0f, 0.5f, 1f), Output = output }
+            };
+            var result = Remap(mesh, new[] { a, b }, targets);
+            Assert.AreEqual(1, result.Mesh.subMeshCount);
+            CollectionAssert.AreEqual(new[] { 4, 5, 6, 0, 1, 2 }, result.Mesh.GetTriangles(0));
+        }
+
         [Test]
         public void AVertexSharedWithAnotherMaterialIsSplitWithAllItsData()
         {

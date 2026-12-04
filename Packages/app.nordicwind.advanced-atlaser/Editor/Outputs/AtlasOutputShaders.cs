@@ -197,7 +197,9 @@ namespace NordicWind.AdvancedAtlaser.Editor
             (AtlasSurfaceMode.Fade, 2, 3000, "Transparent", 0, 0.002f, 5, 10, 5, 0, 0, 5, 10, 1),
             // TransClipping: a fade that writes depth.
             (AtlasSurfaceMode.Fade, 9, 2460, "TransparentCutout", 0, 0.01f, 5, 10, 5, 1, 0, 5, 10, 1),
-            (AtlasSurfaceMode.Transparent, 3, 3000, "Transparent", 0, 0f, 1, 10, 1, 0, 1, 1, 10, 1)
+            (AtlasSurfaceMode.Transparent, 3, 3000, "Transparent", 0, 0f, 1, 10, 1, 0, 1, 1, 10, 1),
+            // Not a preset of its own: Transparent, writing depth, in TransClipping's queue.
+            (AtlasSurfaceMode.Transparent, 3, 2460, "TransparentCutout", 0, 0f, 1, 10, 1, 1, 1, 1, 10, 1)
         };
 
         // The main normal map: linear, a size keeping the main texture's aspect.
@@ -256,7 +258,7 @@ namespace NordicWind.AdvancedAtlaser.Editor
             WriteLiveEmission(output, material);
             var render = output.Render;
             var preset = Array.Find(Presets, p => p.Mode == render.SurfaceMode &&
-                (p.Mode != AtlasSurfaceMode.Fade || (p.ZWrite == 1) == render.Pass.DepthWrite));
+                (!AtlasSurfaceModeFeature.Blended(p.Mode) || (p.ZWrite == 1) == render.Pass.DepthWrite));
             if (preset.Type == null) preset = Presets[0];
             material.SetFloat("_Mode", preset.Preset);
             material.SetOverrideTag("RenderType", preset.Type);
@@ -1742,15 +1744,16 @@ namespace NordicWind.AdvancedAtlaser.Editor
         }
 
         // VRChat's fallback tag, as Thry's editor writes it: a shader type, the render type
-        // (none for opaque) and DoubleSided when nothing is culled; or Hidden. A fade that writes
-        // depth falls back to cutout, which keeps its solid parts solid.
+        // (none for opaque) and DoubleSided when nothing is culled; or Hidden. A blended mode that
+        // writes depth falls back to cutout, which keeps its solid parts solid.
         public static string Fallback(AtlasRender render)
         {
             if (render.Fallback == AtlasFallbackShader.Hidden) return "Hidden";
             string type = render.Fallback == AtlasFallbackShader.Unlit ? "Unlit"
                 : render.Fallback == AtlasFallbackShader.Standard ? "Standard" : "Toon";
             string mode = render.SurfaceMode == AtlasSurfaceMode.Cutout || render.SurfaceMode == AtlasSurfaceMode.Dithered ? "Cutout"
-                : render.SurfaceMode == AtlasSurfaceMode.Fade ? (render.Pass.DepthWrite ? "Cutout" : "Fade")
+                : AtlasSurfaceModeFeature.Blended(render.SurfaceMode) && render.Pass.DepthWrite ? "Cutout"
+                : render.SurfaceMode == AtlasSurfaceMode.Fade ? "Fade"
                 : render.SurfaceMode == AtlasSurfaceMode.Transparent ? "Transparent" : "";
             return type + mode + (render.Pass.Cull == AtlasCull.Off ? "DoubleSided" : "");
         }

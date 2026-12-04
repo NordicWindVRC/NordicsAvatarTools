@@ -35,13 +35,13 @@ namespace NordicWind.AdvancedAtlaser.Editor
         /// <summary>Whether the version multiplies its direct highlights by π (GetSpecFresTerm, for
         /// Reflections & Specular and Clear Coat): Poiyomi 10 from 10.0.26. Checked in the released
         /// and installed shaders: 8.1.167, 9.0.62 to 9.3.67 and 10.0.21 to 10.0.25 without,
-        /// 10.0.26 to 10.0.29 with, 11.0.50 (Toon and Pro) without.</summary>
+        /// 10.0.26 to 10.0.31 with, 11.0.50 and 11.0.51 (Toon and Pro) without.</summary>
         public static bool HighlightsTimesPi(Version version) =>
             version != null && version.Major == 10 && version >= FirstHighlightsTimesPi;
 
         public static readonly Version FirstHighlightsTimesPi = new Version(10, 0, 26);
         // The newest Poiyomi 11 checked for it.
-        public static readonly Version NewestCheckedEleven = new Version(11, 0, 50);
+        public static readonly Version NewestCheckedEleven = new Version(11, 0, 51);
         // A version folder in a shader name ("Old Versions/8.1/", "Poiyomi 7.3/") or in the shaders'
         // asset path ("/Shaders/9.3/").
         private static readonly Regex NameVersion = new Regex(@"(?:^|[/ ])(\d+)\.\d+(?=/)", RegexOptions.CultureInvariant);
