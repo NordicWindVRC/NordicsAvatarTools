@@ -3122,6 +3122,25 @@ namespace NordicWind.AdvancedAtlaser.Tests
             Assert.IsTrue(d.Issues.Any(i => i.Feature == "lighting.shading-off"));
         }
 
+        // Reflections & Specular still shows with shading off; what Cloth or PBR had of their own doesn't.
+        [TestCase(5)]
+        [TestCase(7)]
+        [TestCase(9)]
+        public void ShadingOffKeepsReflectionsAndSpecular(int lightingType)
+        {
+            AtlasTestMaterials.AddSavedFloat(material, "_ShadingEnabled", 0f);
+            AtlasTestMaterials.AddSavedFloat(material, "_LightingMode", lightingType);
+            var without = ParseSaved();
+            Assert.IsFalse(without.Surface.Response.Highlights.Enabled || without.Surface.Response.Reflections.Enabled, "without the section");
+            AtlasTestMaterials.AddSavedFloat(material, "_MochieBRDF", 1f);
+            AtlasTestMaterials.AddSavedFloat(material, "_MochieReflectionStrength", 0.6f);
+            var d = ParseSaved();
+            Assert.AreEqual(AtlasLightingFamily.Unlit, d.Lighting.Family);
+            Assert.IsNull(d.Lighting.Cloth);
+            Assert.IsTrue(d.Surface.Response.Highlights.Enabled && d.Surface.Response.Reflections.Enabled);
+            Assert.AreEqual(0.6f, d.Surface.Response.Reflections.Strength, 1e-5f);
+        }
+
         [Test]
         public void ToonNineIsDetectedFromSavedValues()
         {

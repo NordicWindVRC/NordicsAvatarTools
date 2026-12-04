@@ -117,14 +117,10 @@ namespace NordicWind.AdvancedAtlaser.Editor
             return Mathf.Clamp01(value);
         }
 
-        // Unlit and flat lighting show no highlights or reflections.
-        public bool IsPresent(AtlasUnifiedMaterial source)
-        {
-            if (source == null) return false;
-            var family = source.Lighting.Family;
-            if (family == AtlasLightingFamily.Unlit || family == AtlasLightingFamily.Flat) return false;
-            return source.Surface.Response.Highlights.Enabled || source.Surface.Response.Reflections.Enabled;
-        }
+        // Whatever the lighting: Poiyomi adds both to flat and unlit surfaces too. The parser of a
+        // shader without them turns them off.
+        public bool IsPresent(AtlasUnifiedMaterial source) =>
+            source != null && (source.Surface.Response.Highlights.Enabled || source.Surface.Response.Reflections.Enabled);
 
         public void Resolve(AtlasFeatureContext context)
         {

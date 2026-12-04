@@ -53,7 +53,8 @@ ambient color.
   might merge into the ramp family as a preset.
 - **Parser:** family *flat*, ambient model *average*, received shadows 0, additional and vertex
   light contributions 0 (the shader has no add pass and doesn't read vertex lights), and
-  *ambient as main light* 0.2 for worlds without a directional light.
+  *ambient as main light* 0.2 for worlds without a directional light. Highlights and reflections
+  off.
 
 ### Render
 Always opaque, back faces culled, depth written, queue Geometry: the unified render defaults.

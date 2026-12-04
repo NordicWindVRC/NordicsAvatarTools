@@ -21,7 +21,10 @@ namespace NordicWind.AdvancedAtlaser.Editor
                 int ramp = Int(m, "_LightingRampType", 0);
                 type = type == 0 ? (ramp == 1 ? 1 : ramp == 2 ? 4 : 0) : type == 1 ? 6 : type == 4 ? 5 : type;
             }
-            switch (type)
+            // With shading off the lighting type does nothing: Cloth's and PBR's own highlights and
+            // reflections are gone too, while Reflections & Specular still shows.
+            bool shading = On(m, "_ShadingEnabled", 1f);
+            if (shading) switch (type)
             {
                 case 0: TextureRamp(m, d); break;
                 case 1: MultilayerMath(m, d); break;
@@ -45,7 +48,7 @@ namespace NordicWind.AdvancedAtlaser.Editor
                     break;
             }
             lighting.FlatLightMap = lighting.Family == AtlasLightingFamily.Flat && On(m, "_ForceFlatRampedLightmap", 1f);
-            if (!On(m, "_ShadingEnabled", 1f))
+            if (!shading)
             {
                 lighting.Family = AtlasLightingFamily.Unlit;
                 d.Report(AtlasIssueKind.Note, "lighting.shading-off",

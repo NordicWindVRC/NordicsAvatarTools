@@ -26,6 +26,7 @@ namespace NordicWind.AdvancedAtlaser.Tests
                 Assert.AreEqual(AtlasAlphaSource.None, unified.Surface.Alpha.Source);
                 Assert.AreEqual(AtlasLightingFamily.Flat, unified.Lighting.Family);
                 Assert.AreEqual(AtlasAmbientModel.Average, unified.Lighting.Ambient);
+                Assert.IsFalse(unified.Surface.Response.Highlights.Enabled || unified.Surface.Response.Reflections.Enabled);
                 // The shader skips the shadow variants, and lights itself by 20% of the ambient
                 // color when the world has no real-time light.
                 Assert.AreEqual(0f, unified.Lighting.ReceiveShadows);

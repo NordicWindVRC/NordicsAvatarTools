@@ -15,7 +15,9 @@ namespace NordicWind.AdvancedAtlaser.Editor
     // shader supports, counting a source whose alpha is turned off as opaque. When transparent
     // sources mix with opaque or cutout ones, the output fades by alpha but keeps writing depth
     // (Poiyomi's TransClipping): the solid parts, at alpha 1, sort like opaque ones, and the
-    // transparent ones keep their alpha. An output that can't do that has no stand-in: the
+    // transparent ones keep their alpha. Glass among opaque parts (a lens over an eye) keeps its
+    // highlights and reflections where its alpha is low, so there the output is transparent and
+    // writes depth: a fade would hide them. An output that can't do that has no stand-in: the
     // transparent sources are drawn solid. The user can choose another mode. The queue follows
     // the mode (the writer's queue for it).
     public sealed class AtlasSurfaceModeFeature : IAtlasAlwaysOnFeature, IAtlasConflictSwitchFeature
@@ -44,6 +46,7 @@ namespace NordicWind.AdvancedAtlaser.Editor
             ("cutout", "Cutout", AtlasSurfaceMode.Cutout, false),
             ("dithered", "Dithered", AtlasSurfaceMode.Dithered, false),
             ("transparent", "Transparent", AtlasSurfaceMode.Transparent, false),
+            ("transparent-depth", "Transparent with Depth", AtlasSurfaceMode.Transparent, true),
             ("fade", "Fade", AtlasSurfaceMode.Fade, false),
             ("fade-depth", "Fade with Depth", AtlasSurfaceMode.Fade, true)
         };
@@ -70,9 +73,9 @@ namespace NordicWind.AdvancedAtlaser.Editor
             var render = context.Output.Render;
             render.SurfaceMode = mode;
             render.Pass.DepthWrite = surface.DepthWrite;
-            // A blended surface that writes depth discards what is nearly see-through, so it
-            // doesn't hide what lies behind it.
-            render.CutoffInTransparent = Blended(mode) && surface.DepthWrite;
+            // A fade that writes depth discards what is nearly see-through, so it doesn't hide what
+            // lies behind it. Glass keeps it: its reflections show there.
+            render.CutoffInTransparent = mode == AtlasSurfaceMode.Fade && surface.DepthWrite;
             render.Cutoff = SharedCutoff;
             var coverage = CoverageValues(context.Job, context.Capabilities).Distinct().ToList();
             render.AlphaToCoverage = coverage.Count == 1 ? coverage[0]
@@ -140,6 +143,7 @@ namespace NordicWind.AdvancedAtlaser.Editor
             if (chosen.Id != null && Supports(capabilities, chosen.Mode, chosen.Depth))
                 return new AtlasOutputSurface { Mode = chosen.Mode, DepthWrite = !Blended(chosen.Mode) || chosen.Depth };
             var modes = new List<AtlasSurfaceMode>();
+            bool shiny = true;
             for (int i = 0; i < job.Sources.Count; i++)
             {
                 var source = job.Sources[i].Material;
@@ -147,9 +151,21 @@ namespace NordicWind.AdvancedAtlaser.Editor
                 // A source whose alpha isn't kept is solid.
                 bool kept = !UsesAlpha(source.Render.SurfaceMode) || AtlasAlphaFeature.Kept(job, capabilities, i);
                 modes.Add(kept ? source.Render.SurfaceMode : AtlasSurfaceMode.Opaque);
+                if (kept && source.Render.SurfaceMode == AtlasSurfaceMode.Transparent) shiny &= Shiny(source.Surface.Response);
             }
+            // Glass among opaque parts. With cutout or fading parts a fade is closer: what they cut
+            // or fade away would keep its highlights and reflections.
+            if (shiny && modes.Contains(AtlasSurfaceMode.Transparent) && modes.Contains(AtlasSurfaceMode.Opaque) &&
+                modes.All(m => m == AtlasSurfaceMode.Transparent || m == AtlasSurfaceMode.Opaque) &&
+                Supports(capabilities, AtlasSurfaceMode.Transparent, true))
+                return new AtlasOutputSurface { Mode = AtlasSurfaceMode.Transparent, DepthWrite = true };
             return Automatic(modes, capabilities);
         }
+
+        // Something stays visible where the alpha is low.
+        private static bool Shiny(AtlasSurfaceResponse response) =>
+            response.Highlights.Enabled && response.Highlights.Strength > 0f ||
+            response.Reflections.Enabled && response.Reflections.Strength > 0f || response.ClearCoat != null;
 
         // The user turned the source's alpha off.
         private static bool TurnedOff(AtlasGeneratorJob job, int index)

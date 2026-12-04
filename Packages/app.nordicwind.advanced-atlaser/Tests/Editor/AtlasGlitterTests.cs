@@ -35,8 +35,10 @@ namespace NordicWind.AdvancedAtlaser.Tests
         private static AtlasUnifiedMaterial Glittery(float density, float opacity = 1f, float size = 0.3f)
         {
             var material = new AtlasUnifiedMaterial();
-            // Flat lighting: no highlights of its own, so the surface maps come from the glitter alone.
             material.Lighting.Family = AtlasLightingFamily.Flat;
+            // No highlights of its own, so the surface maps come from the glitter alone.
+            material.Surface.Response.Highlights.Enabled = false;
+            material.Surface.Response.Reflections.Enabled = false;
             material.Layers.Add(new AtlasPatternLayer
             {
                 Kind = AtlasPatternKind.Glitter, Opacity = opacity, Color = Color.white, Blend = AtlasBlend.Add, Placement = AtlasPlacement.Emission,

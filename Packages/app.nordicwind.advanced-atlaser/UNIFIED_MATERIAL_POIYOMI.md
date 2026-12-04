@@ -765,7 +765,7 @@ blend operation: Max, Poiyomi's default (10's too), makes additional lights comb
 brighter, with the forward-add transparency boost; Add with factors other than the preset's,
 or another operation, is reported. The time source (VRChat network time). Early Z as a depth
 prepass. The Deliot-Heitz density on stochastic textures. Shading turned off reads as unlit,
-with a note. Parallax curvature is reported.
+with a note; Reflections & Specular and the clear coat still show. Parallax curvature is reported.
 
 ## Parser
 

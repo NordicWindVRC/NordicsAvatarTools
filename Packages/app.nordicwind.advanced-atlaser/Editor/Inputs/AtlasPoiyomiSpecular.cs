@@ -30,7 +30,7 @@ namespace NordicWind.AdvancedAtlaser.Editor
             var response = d.Surface.Response;
             bool section = On(m, "_MochieBRDF");
             // The PBR lighting type has its own reflections, highlights and clear coat.
-            if (Int(m, "_LightingMode", 5) == 9)
+            if (Int(m, "_LightingMode", 5) == 9 && On(m, "_ShadingEnabled", 1f))
             {
                 Ltcgi(m, d);
                 return;

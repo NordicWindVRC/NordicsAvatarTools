@@ -100,10 +100,9 @@ namespace NordicWind.AdvancedAtlaser.Tests
         [Test]
         public void HighlightAndReflectionStrengthsGoIntoMasksRelativeToTheLargest()
         {
-            var flat = new AtlasUnifiedMaterial();
-            flat.Lighting.Family = AtlasLightingFamily.Flat;
-            Assert.IsFalse(new AtlasSpecularFeature().IsPresent(flat), "flat lighting shows no highlights");
-            var job = Job(Lit(2f, 1f, metallic: 0.6f, roughness: 0.25f), Lit(1f, 0f), flat);
+            var none = Lit(0f, 0f);
+            Assert.IsFalse(new AtlasSpecularFeature().IsPresent(none), "no highlights or reflections");
+            var job = Job(Lit(2f, 1f, metallic: 0.6f, roughness: 0.25f), Lit(1f, 0f), none);
             var plan = AtlasOutputPipeline.Resolve(job, Poiyomi);
             var response = plan.Output.Surface.Response;
             Assert.AreEqual(2f, response.Highlights.Strength);
@@ -113,7 +112,7 @@ namespace NordicWind.AdvancedAtlaser.Tests
             Assert.AreEqual(0f, Evaluate(plan, AtlasVirtualMap.ReflectionMask, job, 1), 1e-4f, "reflections off");
             Assert.AreEqual(0.6f, Evaluate(plan, AtlasVirtualMap.Metallic, job, 0), 1e-4f);
             Assert.AreEqual(0.25f, Evaluate(plan, AtlasVirtualMap.Roughness, job, 0), 1e-4f);
-            // The flat one: no metallic, fully rough, no highlights or reflections.
+            // The one without: no metallic, fully rough, no highlights or reflections.
             Assert.AreEqual(0f, Evaluate(plan, AtlasVirtualMap.Metallic, job, 2), 1e-4f);
             Assert.AreEqual(1f, Evaluate(plan, AtlasVirtualMap.Roughness, job, 2), 1e-4f);
             Assert.AreEqual(0f, Evaluate(plan, AtlasVirtualMap.SpecularMask, job, 2), 1e-4f);
@@ -122,6 +121,31 @@ namespace NordicWind.AdvancedAtlaser.Tests
             var toon = AtlasOutputPipeline.Resolve(Job(Lit(1f, 1f)), AtlasShaderRegistry.Output("mobiletoon").Capabilities);
             CollectionAssert.AreEquivalent(new[] { AtlasVirtualMap.Metallic, AtlasVirtualMap.Roughness },
                 toon.Maps.Select(m => m.Map).Where(m => m != AtlasVirtualMap.BaseColor).ToArray());
+        }
+
+        // A lens over an eye: the eye has no highlights or reflections, the lens nothing but them,
+        // as values without maps, on a surface that takes no shading.
+        [TestCase(AtlasLightingFamily.Unlit)]
+        [TestCase(AtlasLightingFamily.Flat)]
+        public void AnUnshadedSourcesHighlightsAndReflectionsGetMaps(AtlasLightingFamily family)
+        {
+            var lens = Lit(1.57f, 0.626f, metallic: 0.03f, roughness: 0f);
+            lens.Lighting.Family = family;
+            var job = Job(Lit(0f, 0f), lens);
+            foreach (string id in new[] { "poiyomi10", "poiyomipro11" })
+            {
+                var plan = AtlasOutputPipeline.Resolve(job, AtlasShaderRegistry.Output(id).Capabilities);
+                var response = plan.Output.Surface.Response;
+                Assert.IsTrue(response.Highlights.Enabled && response.Reflections.Enabled, id);
+                Assert.AreEqual(1.57f, response.Highlights.Strength, 1e-4f, id);
+                Assert.AreEqual(0.626f, response.Reflections.Strength, 1e-4f, id);
+                Assert.AreEqual(0.03f, Evaluate(plan, AtlasVirtualMap.Metallic, job, 1), 1e-4f, id);
+                Assert.AreEqual(0f, Evaluate(plan, AtlasVirtualMap.Roughness, job, 1), 1e-4f, id);
+                // On the lens only: the same mask for both, read from one channel.
+                Assert.AreEqual(0f, Evaluate(plan, AtlasVirtualMap.ReflectionMask, job, 0), 1e-4f, id + ": the eye");
+                Assert.AreEqual(1f, Evaluate(plan, AtlasVirtualMap.ReflectionMask, job, 1), 1e-4f, id + ": the lens");
+                Assert.AreSame(response.Reflections.Mask.Map, response.Highlights.Mask.Map, id);
+            }
         }
 
         private static AtlasUnifiedMaterial Coated(float strength, float roughness, Color tint)
